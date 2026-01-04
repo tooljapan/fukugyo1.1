@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>副業年間収支分析＆アドバイザー</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f1c40f;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--primary-color);
+        }
+
+        p.subtitle {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        /* Card Style */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            border-left: 5px solid var(--accent-color);
+            padding-left: 10px;
+            margin-top: 0;
+            font-size: 1.2rem;
+        }
+
+        /* Inputs */
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .category-box {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #eee;
+        }
+
+        .category-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: block;
+            color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 3px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        /* Targets Section */
+        .target-section {
+            background-color: #e8f4fd;
+            border: 1px solid #d1e8ff;
+        }
+
+        /* Button */
+        .btn-area {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .analyze-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .analyze-btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        /* Results Area */
+        #result-area {
+            display: none;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .summary-item {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        .summary-label {
+            display: block;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .chart-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+
+        /* Advice Section */
+        .advice-box {
+            background-color: #fff;
+            border-left: 5px solid var(--success-color);
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .advice-category {
+            font-weight: bold;
+            color: var(--success-color);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .advice-text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .alert-box {
+            border-left-color: var(--warning-color);
+        }
+        .alert-box .advice-category { color: #d35400; }
+
+        @media (max-width: 768px) {
+            .chart-container {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            .chart-wrapper {
+                height: 250px;
+            }
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>副業年間収支分析＆アドバイザー</h1>
+        <p class="subtitle">1年間の目標と実績を入力して、次の一手を分析しましょう。</p>
+    </header>
+
+    <div class="card target-section">
+        <h2>年間目標設定</h2>
+        <div class="input-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="form-group">
+                <label>年間 売上目標 (円)</label>
+                <input type="number" id="target-sales" placeholder="例: 5000000" value="3000000">
+            </div>
+            <div class="form-group">
+                <label>年間 利益目標 (円)</label>
+                <input type="number" id="target-profit" placeholder="例: 1000000" value="1000000">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>事業別実績入力 (円)</h2>
+        <div class="input-grid" id="business-inputs">
+            <!-- JavaScriptでフォームを生成します -->
+        </div>
+    </div>
+
+    <div class="btn-area">
+        <button class="analyze-btn" onclick="analyzeData()">分析・アドバイスを表示</button>
+    </div>
+
+    <div id="result-area">
+        <!-- サマリー -->
+        <div class="card">
+            <h2>全体総括</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <span class="summary-label">総売上 (達成率)</span>
+                    <div class="summary-value" id="total-sales-display">0円</div>
+                    <div style="font-size:0.9rem" id="sales-achievement">0%</div>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">総利益 (達成率)</span>
+                    <div class="summary-value" id="total-profit-display">0円</div>
+                    <div style="font-size:0.9rem" id="profit-achievement">0%</div>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">全体利益率</span>
+                    <div class="summary-value" id="total-margin-display">0%</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-wrapper">
+                    <canvas id="barChart"></canvas>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- アドバイス -->
+        <div class="card">
+            <h2>今後のアクションプラン & アドバイス</h2>
+            <div id="advice-container">
+                <!-- ここにアドバイスが生成されます -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 事業カテゴリー定義
+    const businessTypes = [
+        { id: 'sedori', name: 'せどり・物販', color: '#3498db' },
+        { id: 'poi', name: 'ポイ活', color: '#f1c40f' },
+        { id: 'affiliate', name: 'アフィリエイト', color: '#e74c3c' },
+        { id: 'mystery', name: '覆面調査', color: '#9b59b6' },
+        { id: 'mnp', name: 'MNP (携帯乗換)', color: '#34495e' },
+        { id: 'own_product', name: '自社プロダクト', color: '#1abc9c' },
+        { id: 'mlm', name: 'MLM', color: '#e67e22' },
+        { id: 'other', name: 'その他', color: '#95a5a6' }
+    ];
+
+    // 入力フォームの生成
+    function renderInputs() {
+        const container = document.getElementById('business-inputs');
+        let html = '';
+        
+        businessTypes.forEach(biz => {
+            html += `
+                <div class="category-box">
+                    <span class="category-title" style="color:${biz.color}">${biz.name}</span>
+                    <div class="form-group">
+                        <label>売上</label>
+                        <input type="number" id="${biz.id}-sales" value="0" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>利益</label>
+                        <input type="number" id="${biz.id}-profit" value="0" min="0">
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    // チャートインスタンス保持用
+    let barChart = null;
+    let pieChart = null;
+
+    // 分析実行
+    function analyzeData() {
+        // 目標取得
+        const targetSales = parseInt(document.getElementById('target-sales').value) || 0;
+        const targetProfit = parseInt(document.getElementById('target-profit').value) || 0;
+
+        // 実績集計
+        let totalSales = 0;
+        let totalProfit = 0;
+        let bizData = [];
+
+        businessTypes.forEach(biz => {
+            const sales = parseInt(document.getElementById(`${biz.id}-sales`).value) || 0;
+            const profit = parseInt(document.getElementById(`${biz.id}-profit`).value) || 0;
+            const margin = sales > 0 ? (profit / sales * 100) : 0;
+
+            if (sales > 0 || profit > 0) {
+                totalSales += sales;
+                totalProfit += profit;
+                bizData.push({
+                    ...biz,
+                    sales: sales,
+                    profit: profit,
+                    margin: margin
+                });
+            }
+        });
+
+        // サマリー表示更新
+        document.getElementById('total-sales-display').innerText = totalSales.toLocaleString() + '円';
+        document.getElementById('total-profit-display').innerText = totalProfit.toLocaleString() + '円';
+        
+        const salesAchive = targetSales > 0 ? (totalSales / targetSales * 100).toFixed(1) : 0;
+        const profitAchive = targetProfit > 0 ? (totalProfit / targetProfit * 100).toFixed(1) : 0;
+        const totalMargin = totalSales > 0 ? (totalProfit / totalSales * 100).toFixed(1) : 0;
+
+        document.getElementById('sales-achievement').innerText = `目標比: ${salesAchive}%`;
+        document.getElementById('profit-achievement').innerText = `目標比: ${profitAchive}%`;
+        document.getElementById('total-margin-display').innerText = `${totalMargin}%`;
+
+        // エリア表示
+        document.getElementById('result-area').style.display = 'block';
+
+        // グラフ描画
+        drawCharts(bizData, targetSales, totalSales);
+
+        // アドバイス生成
+        generateAdvice(bizData, totalSales, totalProfit, targetSales, targetProfit, totalMargin);
+    }
+
+    // グラフ描画関数
+    function drawCharts(data, targetSales, totalSales) {
+        // データ準備
+        const labels = data.map(d => d.name);
+        const profits = data.map(d => d.profit);
+        const sales = data.map(d => d.sales);
+        const colors = data.map(d => d.color);
+
+        // 棒グラフ（利益内訳）
+        const ctxBar = document.getElementById('barChart').getContext('2d');
+        if (barChart) barChart.destroy();
+        
+        barChart = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: '売上',
+                        data: sales,
+                        backgroundColor: '#ecf0f1',
+                        borderColor: '#bdc3c7',
+                        borderWidth: 1
+                    },
+                    {
+                        label: '利益',
+                        data: profits,
+                        backgroundColor: colors,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: { display: true, text: '事業別 売上・利益比較' }
+                },
+                scales: {
+                    x: { stacked: false },
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+        // 円グラフ（利益構成比）
+        const ctxPie = document.getElementById('pieChart').getContext('2d');
+        if (pieChart) pieChart.destroy();
+
+        pieChart = new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: profits,
+                    backgroundColor: colors,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: { display: true, text: '利益構成比' }
+                }
+            }
+        });
+    }
+
+    // アドバイス生成ロジック
+    function generateAdvice(data, totalSales, totalProfit, targetSales, targetProfit, totalMargin) {
+        const container = document.getElementById('advice-container');
+        let html = '';
+
+        // 1. 全体総括
+        let overallMsg = '';
+        if (totalProfit >= targetProfit) {
+            overallMsg = `素晴らしい結果です！目標利益を達成しています（達成率${(totalProfit/targetProfit*100).toFixed(0)}%）。来期は、さらに時間対効果の高い事業にリソースを集中させ、自動化や外注化を進めて事業の安定性を高めましょう。`;
+        } else if (totalProfit >= targetProfit * 0.8) {
+            overallMsg = `目標まであと少しです！（達成率${(totalProfit/targetProfit*100).toFixed(0)}%）。主要な収益源の利益率改善か、もう一つの柱を育てることで来期は達成可能です。`;
+        } else {
+            overallMsg = `目標未達（達成率${(totalProfit/targetProfit*100).toFixed(0)}%）となりました。リソースが分散しているか、利益率の低いモデルに時間を使いすぎている可能性があります。来期は「選択と集中」が必要です。`;
+        }
+        
+        html += createAdviceBox('全体総括', overallMsg, false);
+
+        // 2. 事業別アドバイス
+        // 利益貢献度が最も高い事業を探す
+        const topBiz = data.sort((a, b) => b.profit - a.profit)[0];
+
+        data.forEach(d => {
+            let msg = '';
+            let isAlert = false;
+
+            switch(d.id) {
+                case 'sedori':
+                    if (d.margin < 15) {
+                        msg = `利益率が${d.margin.toFixed(1)}%と低めです。薄利多売は労働集約になりがちで疲弊します。来期は高単価商品の取り扱いや、リサーチ精度の向上、送料・梱包費の見直しで利益率20%以上を目指しましょう。`;
+                        isAlert = true;
+                    } else {
+                        msg = `安定した利益が出ています。さらに伸ばすなら、納品代行の利用やツールの導入で「作業時間の短縮」を図りましょう。融資を受けて在庫回転率を上げるフェーズかもしれません。`;
+                    }
+                    break;
+                case 'poi':
+                    if (d.profit > 200000) {
+                        msg = `ポイ活でこれだけの利益は立派ですが、時間はかなり使っていませんか？ポイ活は「資産性」が低いため、この収益を原資に「アフィリエイト」や「投資」など、ストック型の副業へ移行することをお勧めします。`;
+                        isAlert = true;
+                    } else {
+                        msg = `隙間時間の活用としてはOKですが、事業拡大の柱にはなりにくいです。あくまで「お小遣い」と割り切り、浮いた時間は他のスキル習得に使いましょう。`;
+                    }
+                    break;
+                case 'affiliate':
+                    if (d.sales === 0) {
+                        msg = `まだ成果が出ていませんが、アフィリエイトは初動に時間がかかります。記事数やSNS発信が足りているか見直し、まずは月1万円の壁突破を目指して継続しましょう。`;
+                    } else if (d.margin > 80) {
+                        msg = `非常に高い利益率を叩き出しており、素晴らしいビジネスモデルです。最も力を入れるべき分野です。成功パターンを横展開（別ジャンル、別案件）して収益を倍増させましょう。`;
+                    }
+                    break;
+                case 'mystery':
+                    msg = `飲食代などが浮くメリットはありますが、レポート作成の手間を時給換算してみてください。もし時給1,000円を切るようなら、楽しみとして割り切るか、高単価な美容・保険案件などに絞りましょう。`;
+                    break;
+                case 'mnp':
+                    msg = `即金性は高いですが、キャリアの規制強化などで永続性は不透明です。MNPで得た利益は消費せず、物販の仕入れ資金や、自社プロダクト開発の資金として「次の事業」へ全額投資することをお勧めします。`;
+                    if (d.profit > 500000) isAlert = true; // 依存しすぎへの警告
+                    break;
+                case 'own_product':
+                    if (d.sales > 0) {
+                        msg = `自社商品は利益率も高く、顧客リストも残る最強のモデルです。この事業が少しでも回っているなら、来期は最優先でリソースを投下してください。広告運用やLステップ導入で販路拡大を狙いましょう。`;
+                    } else {
+                        msg = `自分の商品を持つことは副業のゴールの一つです。まずはnoteやKindleなど、低リスクで作れるデジタルコンテンツから小さく始めてみましょう。`;
+                    }
+                    break;
+                case 'mlm':
+                    msg = `人間関係を資産とするモデルです。収益だけでなく、友人関係や社会的信用への影響もコストとして考慮してください。純粋に商品が好きで紹介しているなら良いですが、勧誘に疲弊しているなら撤退も勇気です。`;
+                    break;
+                case 'other':
+                    msg = `その他の事業についても、時給換算をして効率をチェックしましょう。`;
+                    break;
+            }
+            
+            if (msg) {
+                html += createAdviceBox(d.name, msg, isAlert);
+            }
+        });
+
+        // 3. 構成比アドバイス
+        if (data.length > 3) {
+            html += createAdviceBox('ポートフォリオ分析', '多くの事業に手を出していますが、リソースが分散しすぎている懸念があります。収益の上位2つに絞り込むことで、さらに大きな成果が出る可能性があります。', true);
+        }
+
+        container.innerHTML = html;
+    }
+
+    function createAdviceBox(title, text, isAlert) {
+        const className = isAlert ? 'advice-box alert-box' : 'advice-box';
+        return `
+            <div class="${className}">
+                <span class="advice-category">${title}</span>
+                <div class="advice-text">${text}</div>
+            </div>
+        `;
+    }
+
+    // 初期化
+    window.onload = renderInputs;
+
+</script>
+
+</body>
+</html>
